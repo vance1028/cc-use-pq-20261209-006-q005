@@ -7,11 +7,42 @@ export const STATUS = Object.freeze({ unknown: 0, closed: 1, open: 2, night: 3 }
 export const STATUS_NAME = Object.freeze(Object.fromEntries(Object.entries(STATUS).map(([key, value]) => [value, key])));
 export const PORT = Object.freeze({
   network: 0, revision: 1, bulletin: 2, lease: 3, manual: 4, tick: 5, active: 6, ack: 7,
+  refresh: 8, shield: 9,
 });
+export const PORT_NAME = Object.freeze(Object.fromEntries(
+  Object.entries(PORT).map(([name, value]) => [value, name]),
+));
 export const ACK = Object.freeze({ none: 0, current: 1, previous: 2, rejected: 3 });
 
+export const CAPABILITY = Object.freeze({
+  refresh: Object.freeze({ name: 'waiting-refresh', port: 8, label: '等待刷新' }),
+  shield: Object.freeze({ name: 'device-shield', port: 9, label: '设备屏蔽' }),
+});
+
+export const CAPABILITIES = Object.freeze(Object.values(CAPABILITY).map(item => item.name));
+
+export const BOARD_PROFILE = Object.freeze({
+  1: Object.freeze({
+    abi: 1, section: 'snowline.notice.v1', capabilities: Object.freeze([]),
+    ports: Object.freeze([0, 1, 2, 3, 4, 5, 6, 7]),
+  }),
+  2: Object.freeze({
+    abi: 2, section: 'snowline.notice.v2', capabilities: Object.freeze([...CAPABILITIES]),
+    ports: Object.freeze([0, 1, 2, 3, 4, 5, 6, 7, 8, 9]),
+  }),
+});
+
+export const BASE_PORTS = BOARD_PROFILE[1].ports;
+
+export function portsForCapabilities(capabilities) {
+  const extra = capabilities
+    .map(name => Object.values(CAPABILITY).find(item => item.name === name)?.port)
+    .filter(port => port !== undefined);
+  return [...BASE_PORTS, ...extra].sort((a, b) => a - b);
+}
+
 const stationName = /^[A-Za-z0-9][A-Za-z0-9_.-]{0,47}$/u;
-const frameKeys = new Set(['tick', 'radio', 'bulletin', 'manual', 'reboot', 'ack', 'flash', 'observe']);
+const frameKeys = new Set(['tick', 'radio', 'bulletin', 'manual', 'reboot', 'ack', 'flash', 'observe', 'refresh', 'shield']);
 const headKeys = new Set(['schema', 'station', 'name', 'frames', 'slots']);
 const bulletinKeys = new Set(['revision', 'status', 'expires']);
 
@@ -75,6 +106,14 @@ function normalizeFrame(frame, index, previousTick) {
     result.observe = frame.observe;
   } else {
     result.observe = true;
+  }
+  if (Object.hasOwn(frame, 'refresh')) {
+    need(typeof frame.refresh === 'boolean', 'SCENARIO_FIELD', '等待刷新状态必须是布尔值', at);
+    result.refresh = frame.refresh;
+  }
+  if (Object.hasOwn(frame, 'shield')) {
+    need(typeof frame.shield === 'boolean', 'SCENARIO_FIELD', '设备屏蔽状态必须是布尔值', at);
+    result.shield = frame.shield;
   }
   return result;
 }

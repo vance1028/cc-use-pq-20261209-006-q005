@@ -1,7 +1,8 @@
 import { digest, need, readLocal } from '../lib/proof.js';
+import { BASE_PORTS, CAPABILITY } from '../bench/scenario.js';
 
 export const MAX_IMAGE_BYTES = 512 * 1024;
-export const ABI_SECTION = 'snowline.notice.v1';
+export const ABI_SECTION = Object.freeze({ 1: 'snowline.notice.v1', 2: 'snowline.notice.v2' });
 export const MAX_MEMORY = 4 * 65536;
 
 const prefix = Buffer.from([0x00, 0x61, 0x73, 0x6d, 1, 0, 0, 0]);
